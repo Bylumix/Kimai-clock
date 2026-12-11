@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Kimai verbinden",
-        "description": "Gib die Basisadresse deiner Kimai-Installation und einen Kimai API-Token ein.",
+        "description": "Gib die Basisadresse deiner Kimai-Installation und einen Kimai API-Token ein. {error_details}",
         "data": {
           "url": "Kimai Basis-URL",
           "token": "Kimai API-Token"

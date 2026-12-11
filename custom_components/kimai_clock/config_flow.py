@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import secrets
 from typing import Any
 from urllib.parse import urlsplit
@@ -26,6 +27,7 @@ from .const import (
 )
 
 _PIN_ITERATIONS = 240_000
+_LOGGER = logging.getLogger(__name__)
 
 
 def _record_name(record: dict[str, Any]) -> str:
@@ -96,6 +98,7 @@ class KimaiClockConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_user(self, user_input: dict[str, Any] | None = None):
         """Ask for a Kimai base URL and API token."""
         errors: dict[str, str] = {}
+        error_details = ""
         if user_input is not None:
             url = str(user_input[CONF_URL]).strip().rstrip("/")
             parts = urlsplit(url)
@@ -104,7 +107,9 @@ class KimaiClockConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 try:
                     api = _client(self.hass, url, user_input[CONF_TOKEN])
+                    stage = "Benutzerliste (GET /api/users)"
                     await api.get_users()
+                    stage = "Projektliste (GET /api/projects)"
                     projects = await api.get_projects()
                     self._project_choices = _as_choices(projects)
                     if not self._project_choices:
@@ -116,6 +121,8 @@ class KimaiClockConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         return await self.async_step_defaults()
                 except KimaiError as err:
                     errors["base"] = _connection_error(err)
+                    error_details = f"Fehler bei {stage}: {err}"
+                    _LOGGER.warning("Kimai-Einrichtung fehlgeschlagen: %s", error_details)
 
         data_schema = vol.Schema(
             {
@@ -124,7 +131,10 @@ class KimaiClockConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             }
         )
         return self.async_show_form(
-            step_id="user", data_schema=data_schema, errors=errors
+            step_id="user",
+            data_schema=data_schema,
+            errors=errors,
+            description_placeholders={"error_details": error_details},
         )
 
     async def async_step_defaults(self, user_input: dict[str, Any] | None = None):

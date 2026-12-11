@@ -59,14 +59,20 @@ class KimaiApi:
                 method, url, headers=headers, params=params, json=json, timeout=timeout
             ) as response:
                 if response.status in (401, 403):
-                    message = "Kimai hat den Zugriff verweigert. Prüfe API-Token und Benutzerrechte."
+                    message = (
+                        f"{method} /api/{endpoint.lstrip('/')} antwortet mit HTTP "
+                        f"{response.status}. Prüfe API-Token und Benutzerrechte."
+                    )
                     if response.status == 401:
                         raise KimaiInvalidAuth(message)
                     raise KimaiApiError(message)
                 if response.status >= 400:
-                    body = (await response.text())[:400]
+                    body = (await response.text())[:300]
+                    if self._token:
+                        body = body.replace(self._token, "[geschwärzt]")
                     raise KimaiApiError(
-                        f"Kimai API antwortet mit HTTP {response.status}: {body or response.reason}"
+                        f"{method} /api/{endpoint.lstrip('/')} antwortet mit HTTP "
+                        f"{response.status}: {body or response.reason}"
                     )
                 if response.status == 204:
                     return None
