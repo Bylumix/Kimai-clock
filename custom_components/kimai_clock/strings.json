@@ -3,9 +3,9 @@
     "step": {
       "user": {
         "title": "Kimai verbinden",
-        "description": "Gib die Basisadresse deiner Kimai-Installation und einen Kimai API-Token ein. {error_details}",
+        "description": "Gib die Basisadresse oder API-Adresse deiner Kimai-Installation ein, z. B. https://kimai.example.org oder https://kimai.example.org/index.php/api. Verwende einen Kimai API-Token, nicht das normale Passwort. {error_details}",
         "data": {
-          "url": "Kimai Basis-URL",
+          "url": "Kimai Basis-URL oder API-URL",
           "token": "Kimai API-Token"
         }
       },

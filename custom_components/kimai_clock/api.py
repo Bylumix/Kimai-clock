@@ -52,6 +52,7 @@ class KimaiApi:
     ) -> Any:
         """Call one API endpoint and return its decoded response."""
         url = f"{self.base_url}/api/{endpoint.lstrip('/')}"
+        request_path = f"{method} {urlsplit(url).path}"
         headers = {"Authorization": f"Bearer {self._token}", "Accept": "application/json"}
         timeout = aiohttp.ClientTimeout(total=20)
         try:
@@ -60,7 +61,7 @@ class KimaiApi:
             ) as response:
                 if response.status in (401, 403):
                     message = (
-                        f"{method} /api/{endpoint.lstrip('/')} antwortet mit HTTP "
+                        f"{request_path} antwortet mit HTTP "
                         f"{response.status}. Prüfe API-Token und Benutzerrechte."
                     )
                     if response.status == 401:
@@ -71,7 +72,7 @@ class KimaiApi:
                     if self._token:
                         body = body.replace(self._token, "[geschwärzt]")
                     raise KimaiApiError(
-                        f"{method} /api/{endpoint.lstrip('/')} antwortet mit HTTP "
+                        f"{request_path} antwortet mit HTTP "
                         f"{response.status}: {body or response.reason}"
                     )
                 if response.status == 204:
