@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-import json
+import json as json_lib
 from collections.abc import Iterable
 from datetime import tzinfo
 from typing import Any
@@ -90,8 +90,8 @@ class KimaiApi:
                         return None
                     body = await response.text()
                     try:
-                        return json.loads(body)
-                    except json.JSONDecodeError as err:
+                        return json_lib.loads(body)
+                    except json_lib.JSONDecodeError as err:
                         final_path = urlsplit(str(response.url)).path
                         requested_path = urlsplit(url).path
                         content_type = response.headers.get("Content-Type", "unbekannt")
