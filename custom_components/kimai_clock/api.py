@@ -1,0 +1,182 @@
+"""Small asynchronous client for the Kimai JSON API."""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Iterable
+from datetime import tzinfo
+from typing import Any
+from urllib.parse import urlsplit, urlunsplit
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+import aiohttp
+from homeassistant.exceptions import HomeAssistantError
+
+
+class KimaiError(HomeAssistantError):
+    """Base exception for Kimai API errors."""
+
+
+class KimaiCannotConnect(KimaiError):
+    """Kimai could not be reached."""
+
+
+class KimaiInvalidAuth(KimaiError):
+    """The API token was rejected."""
+
+
+class KimaiApiError(KimaiError):
+    """Kimai returned an API error."""
+
+
+class KimaiApi:
+    """Client for a single Kimai server."""
+
+    def __init__(self, session: aiohttp.ClientSession, base_url: str, token: str) -> None:
+        parts = urlsplit(base_url.strip().rstrip("/"))
+        path = parts.path.rstrip("/")
+        if path.endswith("/api"):
+            path = path[:-4]
+        self.base_url = urlunsplit((parts.scheme, parts.netloc, path, "", "")).rstrip("/")
+        self._session = session
+        self._token = token.strip()
+        self.time_zone: tzinfo | None = None
+
+    async def _request(
+        self,
+        method: str,
+        endpoint: str,
+        *,
+        params: Iterable[tuple[str, str]] | dict[str, Any] | None = None,
+        json: dict[str, Any] | None = None,
+    ) -> Any:
+        """Call one API endpoint and return its decoded response."""
+        url = f"{self.base_url}/api/{endpoint.lstrip('/')}"
+        headers = {"Authorization": f"Bearer {self._token}", "Accept": "application/json"}
+        timeout = aiohttp.ClientTimeout(total=20)
+        try:
+            async with self._session.request(
+                method, url, headers=headers, params=params, json=json, timeout=timeout
+            ) as response:
+                if response.status in (401, 403):
+                    message = "Kimai hat den Zugriff verweigert. Prüfe API-Token und Benutzerrechte."
+                    if response.status == 401:
+                        raise KimaiInvalidAuth(message)
+                    raise KimaiApiError(message)
+                if response.status >= 400:
+                    body = (await response.text())[:400]
+                    raise KimaiApiError(
+                        f"Kimai API antwortet mit HTTP {response.status}: {body or response.reason}"
+                    )
+                if response.status == 204:
+                    return None
+                return await response.json(content_type=None)
+        except (KimaiInvalidAuth, KimaiApiError):
+            raise
+        except (aiohttp.ClientError, asyncio.TimeoutError, TimeoutError) as err:
+            raise KimaiCannotConnect("Kimai ist nicht erreichbar.") from err
+        except (ValueError, TypeError) as err:
+            raise KimaiApiError("Kimai hat eine ungültige API-Antwort zurückgegeben.") from err
+
+    @staticmethod
+    def _collection(payload: Any) -> list[dict[str, Any]]:
+        """Normalize common Kimai collection response shapes."""
+        if isinstance(payload, list):
+            return [item for item in payload if isinstance(item, dict)]
+        if isinstance(payload, dict):
+            for key in ("data", "items", "results"):
+                value = payload.get(key)
+                if isinstance(value, list):
+                    return [item for item in value if isinstance(item, dict)]
+        raise KimaiApiError("Kimai hat keine gültige Liste zurückgegeben.")
+
+    async def get_users(self) -> list[dict[str, Any]]:
+        """Return users visible to the API account, following pagination."""
+        return await self._get_collection("users")
+
+    async def get_current_user(self) -> dict[str, Any]:
+        """Fetch the API account and its Kimai timezone."""
+        payload = await self._request("GET", "users/me")
+        if not isinstance(payload, dict):
+            raise KimaiApiError("Kimai hat das aktuelle Benutzerprofil nicht zurückgegeben.")
+        zone_name = payload.get("timezone")
+        if isinstance(zone_name, str) and zone_name:
+            try:
+                self.time_zone = ZoneInfo(zone_name)
+            except ZoneInfoNotFoundError as err:
+                raise KimaiApiError("Kimai hat eine unbekannte Zeitzone zurückgegeben.") from err
+        return payload
+
+    async def get_projects(self) -> list[dict[str, Any]]:
+        """Return projects visible to the API account."""
+        return await self._get_collection("projects")
+
+    async def get_activities(self, project_id: int | None = None) -> list[dict[str, Any]]:
+        """Return activities visible to the API account."""
+        params = {"project": project_id} if project_id is not None else None
+        return await self._get_collection("activities", params=params)
+
+    async def _get_collection(
+        self, endpoint: str, *, params: dict[str, Any] | None = None
+    ) -> list[dict[str, Any]]:
+        records: list[dict[str, Any]] = []
+        page = 1
+        while page <= 20:
+            page_params = {**(params or {}), "size": 500, "page": page}
+            payload = await self._request(
+                "GET", endpoint, params=page_params
+            )
+            rows = self._collection(payload)
+            records.extend(rows)
+            if len(rows) < 500:
+                break
+            page += 1
+        return records
+
+    async def get_timesheets(
+        self,
+        *,
+        user_ids: list[int],
+        begin: str | None,
+        active: bool | None = None,
+    ) -> list[dict[str, Any]]:
+        """Return today's timesheets for the configured Kimai users."""
+        params: list[tuple[str, str]] = [("size", "500"), ("full", "1")]
+        if begin is not None:
+            params.append(("begin", begin))
+        if active is not None:
+            params.append(("active", "1" if active else "0"))
+        params.extend(("users[]", str(user_id)) for user_id in user_ids)
+        return self._collection(await self._request("GET", "timesheets", params=params))
+
+    async def get_active_timesheets(self, user_id: int) -> list[dict[str, Any]]:
+        """Return running timesheets for one user."""
+        params = {"active": 1, "user": user_id, "size": 500, "full": 1}
+        return self._collection(await self._request("GET", "timesheets", params=params))
+
+    async def start_timesheet(
+        self,
+        *,
+        user_id: int,
+        project_id: int,
+        activity_id: int,
+        description: str,
+        begin: str,
+    ) -> dict[str, Any]:
+        """Start a running timesheet for a user."""
+        payload = {
+            "user": user_id,
+            "project": project_id,
+            "activity": activity_id,
+            "begin": begin,
+            "description": description,
+        }
+        result = await self._request("POST", "timesheets", json=payload)
+        if not isinstance(result, dict):
+            raise KimaiApiError("Kimai hat den Start nicht bestätigt.")
+        return result
+
+    async def stop_timesheet(self, timesheet_id: int) -> dict[str, Any] | None:
+        """Stop a running timesheet by ID."""
+        result = await self._request("PATCH", f"timesheets/{timesheet_id}/stop")
+        return result if isinstance(result, dict) else None

@@ -1,0 +1,104 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Kimai verbinden",
+        "description": "Gib die Basisadresse deiner Kimai-Installation und einen Kimai API-Token ein.",
+        "data": {
+          "url": "Kimai Basis-URL",
+          "token": "Kimai API-Token"
+        }
+      },
+      "defaults": {
+        "title": "Standard für Kommen",
+        "description": "Wähle zuerst ein Projekt. Im nächsten Schritt werden dazu passende Aktivitäten geladen.",
+        "data": {
+          "project_id": "Projekt"
+        }
+      },
+      "defaults_activity": {
+        "title": "Standardaktivität",
+        "description": "Diese Aktivität wird beim Einstempeln mit dem ausgewählten Projekt verwendet.",
+        "data": {
+          "activity_id": "Aktivität",
+          "description": "Beschreibung (optional)"
+        }
+      }
+    },
+    "error": {
+      "invalid_url": "Bitte eine gültige URL mit http:// oder https:// eingeben.",
+      "invalid_auth": "Der API-Token wurde abgelehnt.",
+      "cannot_connect": "Kimai konnte nicht erreicht werden.",
+      "invalid_api_response": "Kimai hat eine ungültige oder nicht unterstützte API-Antwort zurückgegeben.",
+      "no_projects": "Der API-Benutzer sieht keine Kimai-Projekte.",
+      "unknown": "Unerwarteter Fehler beim Verbinden mit Kimai."
+    },
+    "abort": {
+      "already_configured": "Die Kimai Stempeluhr ist bereits eingerichtet.",
+      "no_projects": "Der API-Benutzer sieht keine Kimai-Projekte.",
+      "cannot_sync_options": "Projekte oder Aktivitäten konnten nicht geladen werden.",
+      "no_activities_for_project": "Für dieses Projekt sind keine sichtbaren Aktivitäten vorhanden."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Stempeluhr verwalten",
+        "menu_options": {
+          "add_profile": "Mitarbeiterprofil hinzufügen / Kimai synchronisieren",
+          "remove_profile": "Mitarbeiterprofil entfernen",
+          "defaults": "Standardprojekt und Aktivität ändern"
+        }
+      },
+      "add_profile": {
+        "title": "Mitarbeiterprofil verbinden",
+        "description": "Die Auswahlliste wird direkt aus Kimai geladen. Lege für die Kiosk-PIN einen vierstelligen Code fest.",
+        "data": {
+          "kimai_user_id": "Kimai Benutzer",
+          "display_name": "Anzeigename (optional)",
+          "pin": "Vierstelliger PIN-Code"
+        }
+      },
+      "remove_profile": {
+        "title": "Mitarbeiterprofil entfernen",
+        "data": {
+          "profile_id": "Profil"
+        }
+      },
+      "defaults": {
+        "title": "Stempeluhr-Standard",
+        "description": "Wähle zuerst ein Projekt. Im nächsten Schritt werden dazu passende Aktivitäten geladen.",
+        "data": {
+          "project_id": "Projekt"
+        }
+      },
+      "defaults_activity": {
+        "title": "Standardaktivität",
+        "description": "Diese Aktivität wird beim Einstempeln mit dem ausgewählten Projekt verwendet.",
+        "data": {
+          "activity_id": "Aktivität",
+          "description": "Beschreibung (optional)"
+        }
+      }
+    },
+    "abort": {
+      "cannot_sync_users": "Die Kimai Benutzer konnten nicht geladen werden. Prüfe Verbindung und Berechtigungen.",
+      "no_projects": "Der API-Benutzer sieht keine Kimai-Projekte.",
+      "no_unassigned_users": "Es gibt keine weiteren sichtbaren Kimai Benutzer ohne Profilzuordnung.",
+      "no_profiles": "Es gibt noch keine Mitarbeiterprofile.",
+      "cannot_sync_options": "Projekte oder Aktivitäten konnten nicht geladen werden.",
+      "no_activities_for_project": "Für dieses Projekt sind keine sichtbaren Aktivitäten vorhanden."
+    },
+    "error": {
+      "invalid_pin": "Der PIN-Code muss genau vier Ziffern enthalten.",
+      "user_not_found": "Der gewählte Benutzer wurde in Kimai nicht gefunden."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "status": {
+        "name": "Stempeluhr Status"
+      }
+    }
+  }
+}

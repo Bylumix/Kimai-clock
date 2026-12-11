@@ -1,0 +1,12 @@
+{
+  "domain": "kimai_clock",
+  "name": "Kimai Stempeluhr",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["panel_custom"],
+  "documentation": "https://www.kimai.org/documentation/rest-api.html",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

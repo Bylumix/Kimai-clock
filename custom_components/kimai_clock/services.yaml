@@ -1,0 +1,40 @@
+clock_in:
+  name: Kommen
+  description: Startet eine Kimai-Zeiterfassung für ein Mitarbeiterprofil.
+  fields:
+    profile_id:
+      name: Profil-ID
+      description: Kimai Benutzer-ID des zugeordneten Mitarbeiterprofils.
+      required: true
+      example: "12"
+      selector:
+        text:
+    pin:
+      name: PIN
+      description: Der für dieses Profil konfigurierte vierstellige Kiosk-PIN.
+      required: true
+      selector:
+        text:
+    description:
+      name: Beschreibung
+      description: Überschreibt die optionale Standardbeschreibung.
+      required: false
+      selector:
+        text:
+clock_out:
+  name: Gehen
+  description: Stoppt alle laufenden Kimai-Zeiterfassungen für ein Mitarbeiterprofil.
+  fields:
+    profile_id:
+      name: Profil-ID
+      description: Kimai Benutzer-ID des zugeordneten Mitarbeiterprofils.
+      required: true
+      example: "12"
+      selector:
+        text:
+    pin:
+      name: PIN
+      description: Der für dieses Profil konfigurierte vierstellige Kiosk-PIN.
+      required: true
+      selector:
+        text:
