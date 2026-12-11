@@ -26,7 +26,7 @@ Starte Home Assistant neu. Öffne anschließend **Einstellungen → Geräte & Di
 
 ## Kimai vorbereiten
 
-Erstelle in Kimai einen API-Token für einen Benutzer, der die Kioskbuchungen stellvertretend ausführen darf. Der Token wird in Kimai im Benutzerprofil erstellt; er ist nicht das normale Passwort. Als URL kannst du die Basisadresse oder die API-Adresse angeben, zum Beispiel `https://kimai.example.org` oder `https://kimai.example.org/index.php/api`. Die Integration ergänzt den jeweiligen API-Endpunkt automatisch. Wenn der Standardpfad mit HTTP 404 antwortet, probiert sie es zusätzlich mit `/index.php/api`.
+Erstelle in Kimai einen API-Token für einen Benutzer, der die Kioskbuchungen stellvertretend ausführen darf. Der Token wird in Kimai im Benutzerprofil erstellt; er ist nicht das normale Passwort. Verwende als URL die Basisadresse, zum Beispiel `https://kimai.example.org`. Auch eine eingetragene API-Adresse mit `/index.php/api` wird automatisch auf die Basisadresse normalisiert. Wenn der Standardpfad mit HTTP 404 antwortet, probiert die Integration es zusätzlich mit `/index.php/api`.
 
 Der API-Benutzer braucht Zugriff auf die sichtbaren Benutzer, Projekte und Aktivitäten sowie passende Rechte für Zeiterfassungen anderer Benutzer. In Kimai sind insbesondere `view_user`, `view_other_timesheet`, `create_other_timesheet`, `start_other_timesheet` und `stop_other_timesheet` relevant. Team- und Projektzuordnungen können den Zugriff weiter einschränken. Kimai muss über HTTPS erreichbar sein, wenn der Token über ein Netzwerk übertragen wird.
 

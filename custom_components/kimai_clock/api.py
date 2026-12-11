@@ -38,6 +38,11 @@ class KimaiApi:
         path = parts.path.rstrip("/")
         if path.endswith("/api"):
             path = path[:-4]
+        # Kimai redirects front-controller API URLs back to the canonical /api
+        # route. Normalize these inputs here so Authorization is not lost on
+        # that redirect (which may also downgrade HTTPS behind a proxy).
+        if path.lower().endswith("/index.php"):
+            path = path[: -len("/index.php")]
         self.base_url = urlunsplit((parts.scheme, parts.netloc, path, "", "")).rstrip("/")
         self._session = session
         self._token = token.strip()
