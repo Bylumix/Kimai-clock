@@ -5,6 +5,7 @@ Eine Home-Assistant-Integration für ein gemeinsames Tablet als Kiosk-Stempeluhr
 ## Funktionen
 
 - Eigene Stempeluhr-Seite in der Home-Assistant-Seitenleiste
+- Dezente Touch- und Ansichtsanimationen mit Unterstützung für reduzierte Bewegung
 - Mitarbeiterprofile werden aus der Kimai-API geladen und im Admin-Optionsdialog Kimai-Benutzern zugeordnet
 - Pro Mitarbeiter ein gehashter PIN; Klartext-PINs werden nicht gespeichert
 - Standardprojekt, Aktivität und Beschreibung lassen sich in der Integration einstellen

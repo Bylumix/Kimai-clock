@@ -9,6 +9,7 @@ class KimaiClockPanel extends HTMLElement {
     this._error = "";
     this._busy = false;
     this._result = null;
+    this._renderedScreen = null;
     this._returnTimer = null;
     this._clockTimer = null;
   }
@@ -73,6 +74,7 @@ class KimaiClockPanel extends HTMLElement {
     const state = this._getState();
     const profiles = this._getProfiles();
     const serviceReady = state?.state === "Bereit";
+    const screenChanged = this._renderedScreen !== this._screen;
     const errorDetail = state?.attributes?.last_error || (state
       ? "Der Statussensor hat keine Detailmeldung geliefert."
       : "Der Statussensor sensor.kimai_stempeluhr_status ist in Home Assistant nicht verfügbar.");
@@ -116,7 +118,8 @@ class KimaiClockPanel extends HTMLElement {
 
     this.shadowRoot.innerHTML = `
       <style>${this._styles()}</style>
-      <div class="shell">${topbar}<section class="stage">${content}</section><footer>Kimai Stempeluhr <span>•</span> Home Assistant</footer></div>`;
+      <div class="shell">${topbar}<section class="stage${screenChanged ? " stage-enter" : ""}">${content}</section><footer>Kimai Stempeluhr <span>•</span> Home Assistant</footer></div>`;
+    this._renderedScreen = this._screen;
     this._bindActions();
   }
 
@@ -268,6 +271,18 @@ class KimaiClockPanel extends HTMLElement {
 
   _styles() {
     return `
+      @keyframes screen-in{from{opacity:0;transform:translateY(12px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+      @keyframes card-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+      @keyframes pin-in{from{opacity:.55;transform:scale(.7)}to{opacity:1;transform:scale(1)}}
+      @keyframes icon-in{0%{opacity:0;transform:scale(.72)}70%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}
+      @keyframes feedback-in{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+      .stage.stage-enter>main{animation:screen-in 260ms cubic-bezier(.2,.75,.25,1) both}
+      .stage.stage-enter .profile{animation:card-in 240ms ease-out both}
+      .stage.stage-enter .profile:nth-child(2){animation-delay:35ms}.stage.stage-enter .profile:nth-child(3){animation-delay:70ms}.stage.stage-enter .profile:nth-child(4){animation-delay:105ms}.stage.stage-enter .profile:nth-child(5){animation-delay:140ms}.stage.stage-enter .profile:nth-child(6){animation-delay:175ms}
+      .pin-dot.filled{animation:pin-in 150ms ease-out both}.error-message{animation:feedback-in 180ms ease-out both}.result-icon{animation:icon-in 340ms cubic-bezier(.2,.8,.25,1) both}
+      .stage .action-card:active:not(:disabled),.stage .profile:active:not(:disabled),.key:active:not(:disabled),.text-button:active,.done-button:active{transform:scale(.97)}
+      .key{transition:transform 120ms ease,filter 150ms ease,background-color 150ms ease}.text-button,.done-button{transition:transform 120ms ease,filter 150ms ease}.text-button:hover,.done-button:hover{filter:brightness(1.12)}
+      @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
       .error-detail{max-width:760px;margin:18px auto 0;text-align:left;border:1px solid #ff716e55;border-radius:12px;background:#ff716e0b;padding:12px 15px;color:#e5edf6}.error-detail summary{cursor:pointer;font-weight:700;color:#ffaaa7}.error-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#f0d7d6;margin:11px 0}.error-detail small{color:#aebdd0}
       :host{display:block;min-height:100%;color:var(--primary-text-color,#f3f5fa);font-family:Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--primary-background-color,#131923)}
       *{box-sizing:border-box} .shell{min-height:100vh;padding:0 clamp(18px,4vw,60px) 18px;background:radial-gradient(ellipse at 50% 30%,rgba(49,77,111,.35),transparent 52%),linear-gradient(145deg,#141b27,#1b2635 55%,#111722);display:flex;flex-direction:column}
