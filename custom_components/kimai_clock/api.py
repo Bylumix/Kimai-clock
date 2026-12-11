@@ -51,33 +51,43 @@ class KimaiApi:
         json: dict[str, Any] | None = None,
     ) -> Any:
         """Call one API endpoint and return its decoded response."""
-        url = f"{self.base_url}/api/{endpoint.lstrip('/')}"
-        request_path = f"{method} {urlsplit(url).path}"
         headers = {"Authorization": f"Bearer {self._token}", "Accept": "application/json"}
         timeout = aiohttp.ClientTimeout(total=20)
         try:
-            async with self._session.request(
-                method, url, headers=headers, params=params, json=json, timeout=timeout
-            ) as response:
-                if response.status in (401, 403):
-                    message = (
-                        f"{request_path} antwortet mit HTTP "
-                        f"{response.status}. Prüfe API-Token und Benutzerrechte."
-                    )
-                    if response.status == 401:
-                        raise KimaiInvalidAuth(message)
-                    raise KimaiApiError(message)
-                if response.status >= 400:
-                    body = (await response.text())[:300]
-                    if self._token:
-                        body = body.replace(self._token, "[geschwärzt]")
-                    raise KimaiApiError(
-                        f"{request_path} antwortet mit HTTP "
-                        f"{response.status}: {body or response.reason}"
-                    )
-                if response.status == 204:
-                    return None
-                return await response.json(content_type=None)
+            for attempt in range(2):
+                url = f"{self.base_url}/api/{endpoint.lstrip('/')}"
+                request_path = f"{method} {urlsplit(url).path}"
+                async with self._session.request(
+                    method, url, headers=headers, params=params, json=json, timeout=timeout
+                ) as response:
+                    current_path = urlsplit(self.base_url).path.rstrip("/").lower()
+                    if (
+                        response.status == 404
+                        and attempt == 0
+                        and not current_path.endswith("/index.php")
+                    ):
+                        await response.read()
+                        self.base_url = f"{self.base_url}/index.php"
+                        continue
+                    if response.status in (401, 403):
+                        message = (
+                            f"{request_path} antwortet mit HTTP "
+                            f"{response.status}. Prüfe API-Token und Benutzerrechte."
+                        )
+                        if response.status == 401:
+                            raise KimaiInvalidAuth(message)
+                        raise KimaiApiError(message)
+                    if response.status >= 400:
+                        body = (await response.text())[:300]
+                        if self._token:
+                            body = body.replace(self._token, "[geschwärzt]")
+                        raise KimaiApiError(
+                            f"{request_path} antwortet mit HTTP "
+                            f"{response.status}: {body or response.reason}"
+                        )
+                    if response.status == 204:
+                        return None
+                    return await response.json(content_type=None)
         except (KimaiInvalidAuth, KimaiApiError):
             raise
         except (aiohttp.ClientError, asyncio.TimeoutError, TimeoutError) as err:
