@@ -46,6 +46,8 @@ Nach der Einrichtung erscheint **Stempeluhr** in der Home-Assistant-Seitenleiste
 
 Die Integration stellt `sensor.kimai_stempeluhr_status` bereit. Das Attribut `profiles` enthält Anzeigename, Kimai-Benutzer-ID, Einstempelstatus, Startzeit und die für heute berechnete Zeit. PIN-Hashes und API-Token werden nicht in Sensorattributen veröffentlicht.
 
+Bei einer fehlgeschlagenen Verbindung zeigt die Stempeluhr den letzten API-Fehler unter **Verbindungsfehler im Detail** an. Bereits eingerichtete Profile bleiben auch dann sichtbar, wenn Kimai vorübergehend nicht erreichbar ist.
+
 ## Dienste
 
 Die beiden Dienste können auch aus Automationen aufgerufen werden:

@@ -64,7 +64,13 @@ class KimaiApi:
                 url = f"{self.base_url}/api/{endpoint.lstrip('/')}"
                 request_path = f"{method} {urlsplit(url).path}"
                 async with self._session.request(
-                    method, url, headers=headers, params=params, json=json, timeout=timeout
+                    method,
+                    url,
+                    headers=headers,
+                    params=params,
+                    json=json,
+                    timeout=timeout,
+                    allow_redirects=False,
                 ) as response:
                     current_path = urlsplit(self.base_url).path.rstrip("/").lower()
                     if (
@@ -83,6 +89,13 @@ class KimaiApi:
                         if response.status == 401:
                             raise KimaiInvalidAuth(message)
                         raise KimaiApiError(message)
+                    if response.status in (301, 302, 303, 307, 308):
+                        location = response.headers.get("Location", "(kein Location-Header)")
+                        raise KimaiApiError(
+                            f"{request_path} antwortet mit HTTP {response.status} "
+                            f"und leitet auf {location} um. Verwende die kanonische "
+                            "HTTPS-Basisadresse und prüfe Kimais Proxy-Vertrauen."
+                        )
                     if response.status >= 400:
                         body = (await response.text())[:300]
                         if self._token:

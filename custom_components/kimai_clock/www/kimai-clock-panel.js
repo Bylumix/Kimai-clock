@@ -73,6 +73,9 @@ class KimaiClockPanel extends HTMLElement {
     const state = this._getState();
     const profiles = this._getProfiles();
     const serviceReady = state?.state === "Bereit";
+    const errorDetail = state?.attributes?.last_error || (state
+      ? "Der Statussensor hat keine Detailmeldung geliefert."
+      : "Der Statussensor sensor.kimai_stempeluhr_status ist in Home Assistant nicht verfügbar.");
     const now = new Date();
     const today = now.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
     const topbar = `
@@ -101,6 +104,7 @@ class KimaiClockPanel extends HTMLElement {
           </div>
           ${profiles.length === 0 ? `<p class="empty-note">Noch keine Mitarbeiterprofile eingerichtet. Ein Admin kann sie unter <b>Einstellungen → Geräte & Dienste → Kimai Stempeluhr → Optionen</b> hinzufügen.</p>` : ""}
           ${!serviceReady ? `<p class="empty-note">Kimai ist nicht erreichbar. Bitte Verbindung und API-Rechte in den Integrationsoptionen prüfen.</p>` : ""}
+          ${!serviceReady ? `<details class="error-detail" open><summary>Verbindungsfehler im Detail</summary><pre>${this._escape(errorDetail)}</pre><small>Die Stempeluhr prüft die Verbindung automatisch erneut.</small></details>` : ""}
         </main>`;
     } else if (this._screen === "select") {
       content = this._renderProfiles(profiles);
@@ -264,6 +268,7 @@ class KimaiClockPanel extends HTMLElement {
 
   _styles() {
     return `
+      .error-detail{max-width:760px;margin:18px auto 0;text-align:left;border:1px solid #ff716e55;border-radius:12px;background:#ff716e0b;padding:12px 15px;color:#e5edf6}.error-detail summary{cursor:pointer;font-weight:700;color:#ffaaa7}.error-detail pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;color:#f0d7d6;margin:11px 0}.error-detail small{color:#aebdd0}
       :host{display:block;min-height:100%;color:var(--primary-text-color,#f3f5fa);font-family:Roboto,"Helvetica Neue",Arial,sans-serif;background:var(--primary-background-color,#131923)}
       *{box-sizing:border-box} .shell{min-height:100vh;padding:0 clamp(18px,4vw,60px) 18px;background:radial-gradient(ellipse at 50% 30%,rgba(49,77,111,.35),transparent 52%),linear-gradient(145deg,#141b27,#1b2635 55%,#111722);display:flex;flex-direction:column}
       .topbar{height:82px;display:flex;align-items:center;gap:14px;border-bottom:1px solid rgba(255,255,255,.09);flex:none}.brand-mark{width:39px;height:39px;border-radius:12px;background:linear-gradient(145deg,#03a9f4,#1e70d2);display:grid;place-items:center;font-size:21px;font-weight:800;box-shadow:0 6px 20px #0004}.brand-copy{display:flex;flex-direction:column;gap:2px}.brand-copy strong{font-size:17px;letter-spacing:.01em}.brand-copy span,.eyebrow{font-size:10px;font-weight:700;letter-spacing:.18em;color:#93a9c5}.connection{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:12px;color:#b8c5d6}.connection i,.shift-pill span{width:8px;height:8px;border-radius:50%;background:#32c979;box-shadow:0 0 12px #32c97966}.connection.offline i{background:#ff716e;box-shadow:0 0 12px #ff716e66}

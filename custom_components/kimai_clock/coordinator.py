@@ -54,6 +54,7 @@ class KimaiClockCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     def __init__(self, hass: HomeAssistant, api: KimaiApi, entry: Any) -> None:
         self.api = api
         self.entry = entry
+        self.last_error: str | None = None
         super().__init__(
             hass,
             logger=logging.getLogger(__name__),
@@ -87,7 +88,10 @@ class KimaiClockCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 ),
             )
         except KimaiError as err:
-            raise UpdateFailed(str(err)) from err
+            self.last_error = str(err)
+            raise UpdateFailed(self.last_error) from err
+
+        self.last_error = None
 
         grouped: dict[int, list[dict[str, Any]]] = {user_id: [] for user_id in user_ids}
         active_grouped: dict[int, list[dict[str, Any]]] = {user_id: [] for user_id in user_ids}

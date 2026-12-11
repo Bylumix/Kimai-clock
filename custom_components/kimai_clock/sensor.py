@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN
+from .const import CONF_PROFILES, DOMAIN
 from .coordinator import KimaiClockCoordinator
 
 
@@ -50,8 +50,25 @@ class KimaiClockStatusSensor(CoordinatorEntity[KimaiClockCoordinator], SensorEnt
     def extra_state_attributes(self) -> dict[str, Any]:
         """Expose non-secret profile status for the kiosk panel."""
         data = self.coordinator.data or {}
+        profiles = data.get("profiles")
+        if not profiles:
+            profiles = [
+                {
+                    "user_id": str(profile["user_id"]),
+                    "name": profile["name"],
+                    "initials": profile.get("initials", ""),
+                    "active": False,
+                    "active_timesheets": [],
+                    "today_seconds": 0,
+                }
+                for profile in self.coordinator.entry.options.get(CONF_PROFILES, [])
+            ]
+        last_error = self.coordinator.last_error or str(
+            getattr(self.coordinator, "last_exception", "") or ""
+        )
         return {
-            "profiles": data.get("profiles", []),
+            "profiles": profiles,
             "updated_at": data.get("updated_at"),
             "local_time": dt_util.now().isoformat(timespec="seconds"),
+            "last_error": last_error or None,
         }
