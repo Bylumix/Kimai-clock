@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Iterable
 from datetime import tzinfo
 from typing import Any
@@ -87,7 +88,26 @@ class KimaiApi:
                         )
                     if response.status == 204:
                         return None
-                    return await response.json(content_type=None)
+                    body = await response.text()
+                    try:
+                        return json.loads(body)
+                    except json.JSONDecodeError as err:
+                        final_path = urlsplit(str(response.url)).path
+                        requested_path = urlsplit(url).path
+                        content_type = response.headers.get("Content-Type", "unbekannt")
+                        excerpt = body[:180].replace("\r", " ").replace("\n", " ")
+                        if self._token:
+                            excerpt = excerpt.replace(self._token, "[geschwärzt]")
+                        path_detail = (
+                            f"Umleitung auf {final_path}"
+                            if final_path != requested_path
+                            else f"Antwortpfad {final_path}"
+                        )
+                        raise KimaiApiError(
+                            f"{request_path}: {path_detail}, HTTP {response.status} "
+                            f"({content_type}) statt JSON. "
+                            f"Antwortanfang: {excerpt or '[leer]'}"
+                        ) from err
         except (KimaiInvalidAuth, KimaiApiError):
             raise
         except (aiohttp.ClientError, asyncio.TimeoutError, TimeoutError) as err:
